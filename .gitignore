@@ -1,6 +1,9 @@
-node_modules/
-dist/
-dist-electron/
-release/
+.superpowers/
+tes/node_modules/
+tes/dist/
+tes/dist-electron/
+tes/release/
+tes/data/*.sqlite
+data/*.sqlite
 *.log
 .DS_Store
