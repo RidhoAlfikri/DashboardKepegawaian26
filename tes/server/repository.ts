@@ -1,7 +1,14 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { classRates } from '../src/core/calc';
 import { defaultSettings } from '../src/core/settings';
-import type { Employee, Period, PeriodEmployee } from '../src/core/types';
+import type {
+  AttendanceDay,
+  Employee,
+  Holiday,
+  Period,
+  PeriodEmployee,
+  Settings,
+} from '../src/core/types';
 
 export { defaultSettings };
 
@@ -43,6 +50,29 @@ export function upsertClassRate(db: DatabaseSync, grade: number, amount: number)
   db.prepare(
     'INSERT INTO class_rates (grade, amount) VALUES (?, ?) ON CONFLICT(grade) DO UPDATE SET amount = excluded.amount',
   ).run(grade, amount);
+}
+
+/* ---------------------------------- settings --------------------------------- */
+
+export function getSettings(db: DatabaseSync): Settings {
+  const rows = all<{ key: string; value: string }>(db, 'SELECT key, value FROM settings');
+  const settings: Settings = JSON.parse(JSON.stringify(defaultSettings));
+  for (const row of rows) {
+    try {
+      (settings as unknown as Record<string, unknown>)[row.key] = JSON.parse(row.value);
+    } catch {
+      /* ignore malformed value */
+    }
+  }
+  return settings;
+}
+
+export function saveSettings(db: DatabaseSync, settings: Settings): void {
+  for (const [key, value] of Object.entries(settings)) {
+    db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    ).run(key, JSON.stringify(value));
+  }
 }
 
 /* --------------------------------- employees --------------------------------- */
@@ -293,4 +323,156 @@ export function updatePeriodEmployee(
   if (!sets.length) return;
   params.push(id);
   db.prepare(`UPDATE period_employees SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+}
+
+/* --------------------------------- attendance -------------------------------- */
+
+function mapAttendance(row: Record<string, unknown>): AttendanceDay {
+  return {
+    id: Number(row.id),
+    periodId: Number(row.period_id),
+    employeeId: Number(row.employee_id),
+    tanggal: String(row.tanggal),
+    status: String(row.status) as AttendanceDay['status'],
+    jamMasuk: row.jam_masuk == null ? null : String(row.jam_masuk),
+    jamPulang: row.jam_pulang == null ? null : String(row.jam_pulang),
+    catatanMasuk: String(row.catatan_masuk ?? ''),
+    catatanKeluar: String(row.catatan_keluar ?? ''),
+    tlTier: Number(row.tl_tier) as AttendanceDay['tlTier'],
+    pswTier: Number(row.psw_tier) as AttendanceDay['pswTier'],
+    menitTerlambat:
+      row.menit_terlambat == null ? null : Number(row.menit_terlambat),
+    menitPulangCepat:
+      row.menit_pulang_cepat == null ? null : Number(row.menit_pulang_cepat),
+    isOverride: Boolean(row.is_override),
+    needsReview: Boolean(row.needs_review),
+    catatanOperator: String(row.catatan_operator ?? ''),
+  };
+}
+
+export function listAttendance(db: DatabaseSync, periodId: number): AttendanceDay[] {
+  return all<Record<string, unknown>>(
+    db,
+    'SELECT * FROM attendance_days WHERE period_id = ? ORDER BY tanggal, employee_id',
+    [periodId],
+  ).map(mapAttendance);
+}
+
+export type AttendanceInput = Omit<AttendanceDay, 'id'> & { id?: number };
+
+export function insertAttendance(db: DatabaseSync, day: AttendanceInput): number {
+  const result = db.prepare(
+    `INSERT INTO attendance_days (period_id, employee_id, tanggal, status, jam_masuk,
+      jam_pulang, catatan_masuk, catatan_keluar, tl_tier, psw_tier, menit_terlambat,
+      menit_pulang_cepat, is_override, needs_review, catatan_operator)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+     ON CONFLICT(period_id, employee_id, tanggal) DO UPDATE SET
+      status=excluded.status, jam_masuk=excluded.jam_masuk, jam_pulang=excluded.jam_pulang,
+      catatan_masuk=excluded.catatan_masuk, catatan_keluar=excluded.catatan_keluar,
+      tl_tier=excluded.tl_tier, psw_tier=excluded.psw_tier,
+      menit_terlambat=excluded.menit_terlambat, menit_pulang_cepat=excluded.menit_pulang_cepat,
+      needs_review=excluded.needs_review`,
+  ).run(
+    day.periodId,
+    day.employeeId,
+    day.tanggal,
+    day.status,
+    day.jamMasuk,
+    day.jamPulang,
+    day.catatanMasuk,
+    day.catatanKeluar,
+    day.tlTier,
+    day.pswTier,
+    day.menitTerlambat,
+    day.menitPulangCepat,
+    day.isOverride ? 1 : 0,
+    day.needsReview ? 1 : 0,
+    day.catatanOperator,
+  );
+  return Number(result.lastInsertRowid);
+}
+
+export function replaceAttendance(
+  db: DatabaseSync,
+  periodId: number,
+  days: AttendanceInput[],
+): number {
+  db.prepare('DELETE FROM attendance_days WHERE period_id = ?').run(periodId);
+  for (const day of days) insertAttendance(db, day);
+  return days.length;
+}
+
+export function updateAttendanceDay(
+  db: DatabaseSync,
+  id: number,
+  patch: Partial<
+    Pick<
+      AttendanceDay,
+      | 'status'
+      | 'jamMasuk'
+      | 'jamPulang'
+      | 'tlTier'
+      | 'pswTier'
+      | 'menitTerlambat'
+      | 'menitPulangCepat'
+      | 'catatanOperator'
+      | 'needsReview'
+    >
+  >,
+): void {
+  const columns: Record<string, string> = {
+    status: 'status',
+    jamMasuk: 'jam_masuk',
+    jamPulang: 'jam_pulang',
+    tlTier: 'tl_tier',
+    pswTier: 'psw_tier',
+    menitTerlambat: 'menit_terlambat',
+    menitPulangCepat: 'menit_pulang_cepat',
+    catatanOperator: 'catatan_operator',
+    needsReview: 'needs_review',
+  };
+  const sets: string[] = ['is_override = 1'];
+  const params: SqlParam[] = [];
+  for (const [key, column] of Object.entries(columns)) {
+    const value = (patch as Record<string, unknown>)[key];
+    if (value !== undefined) {
+      sets.push(`${column} = ?`);
+      params.push(value as SqlParam);
+    }
+  }
+  params.push(id);
+  db.prepare(`UPDATE attendance_days SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+}
+
+/* ---------------------------------- holidays --------------------------------- */
+
+export function listHolidays(db: DatabaseSync, periodId: number): Holiday[] {
+  return all<Record<string, unknown>>(
+    db,
+    'SELECT * FROM period_holidays WHERE period_id = ? ORDER BY tanggal',
+    [periodId],
+  ).map((row) => ({
+    id: Number(row.id),
+    periodId: Number(row.period_id),
+    tanggal: String(row.tanggal),
+    keterangan: String(row.keterangan ?? ''),
+  }));
+}
+
+export function addHoliday(
+  db: DatabaseSync,
+  periodId: number,
+  tanggal: string,
+  keterangan: string,
+): void {
+  db.prepare(
+    'INSERT OR REPLACE INTO period_holidays (period_id, tanggal, keterangan) VALUES (?,?,?)',
+  ).run(periodId, tanggal, keterangan);
+}
+
+export function removeHoliday(db: DatabaseSync, periodId: number, tanggal: string): void {
+  db.prepare('DELETE FROM period_holidays WHERE period_id = ? AND tanggal = ?').run(
+    periodId,
+    tanggal,
+  );
 }
