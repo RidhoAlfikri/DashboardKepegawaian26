@@ -11,6 +11,7 @@ import {
   listPeriods,
   seedClassRates,
 } from './repository';
+import { registerEmployeeRoutes } from './routes/employees';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -56,6 +57,8 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     settings: getSettings(app.db),
     classRates: listClassRates(app.db),
   }));
+
+  registerEmployeeRoutes(app);
 
   return app;
 }
