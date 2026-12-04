@@ -13,6 +13,7 @@ import {
 } from './repository';
 import { registerEmployeeRoutes } from './routes/employees';
 import { registerPeriodRoutes } from './routes/periods';
+import { registerAttendanceRoutes } from './routes/attendance';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -61,6 +62,7 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
 
   registerEmployeeRoutes(app);
   registerPeriodRoutes(app);
+  registerAttendanceRoutes(app);
 
   return app;
 }
