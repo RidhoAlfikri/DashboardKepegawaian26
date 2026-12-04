@@ -3,7 +3,9 @@
   "version": "2.0.0",
   "description": "Aplikasi web lokal perhitungan Tunjangan Kinerja ATR/BPN",
   "type": "module",
-  "engines": { "node": ">=24.0.0" },
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "scripts": {
     "start": "tsx server/index.ts",
     "dev": "tsx watch server/index.ts",
@@ -22,6 +24,7 @@
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "zod": "^4.6.7"
   }
 }
