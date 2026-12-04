@@ -1,6 +1,6 @@
-import type { PotonganRow, RincianRow } from '../core/report';
-import { BULAN_NAMES } from './exportExcel';
-import type { Settings } from '../core/types';
+import type { PotonganRow, RincianRow } from '../../src/core/report';
+import { BULAN_NAMES } from './export';
+import type { Settings } from '../../src/core/types';
 
 export type ReportKind = 'rincian' | 'potongan';
 

@@ -7,7 +7,7 @@ import {
   parseTime,
   normalizeDate,
   defaultOfficeHours,
-} from '../src/core/attendance';
+} from '../../src/core/attendance';
 
 const row = (over: Record<string, unknown> = {}) => ({
   nip: '197106241997031002',

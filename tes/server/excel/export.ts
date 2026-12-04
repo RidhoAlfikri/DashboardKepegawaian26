@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import type { PotonganRow, RincianRow } from '../core/report';
+import type { PotonganRow, RincianRow } from '../../src/core/report';
 
 export const BULAN_NAMES = [
   'JANUARI',

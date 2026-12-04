@@ -1,20 +1,20 @@
-import * as XLSX from 'xlsx';
+import XLSX from 'xlsx';
 import path from 'node:path';
-import { classRates } from '../core/calc';
+import { classRates } from '../../src/core/calc';
 import {
   classifyDay,
   defaultOfficeHours,
   isWeekend,
   parseAttendanceRows,
   type RawAttendanceRow,
-} from '../core/attendance';
-import type { AttendanceInput } from './repository';
+} from '../../src/core/attendance';
+import type { AttendanceInput } from '../repository';
 import type {
   Employee,
   Holiday,
   PeriodEmployee,
   Settings,
-} from '../core/types';
+} from '../../src/core/types';
 
 export type ImportedEmployee = {
   nip: string;

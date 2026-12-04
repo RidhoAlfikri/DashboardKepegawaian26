@@ -6,7 +6,7 @@ import {
   defaultConfig,
   emptyCounts,
   classRates,
-} from '../src/core/calc';
+} from '../../src/core/calc';
 
 const counts = (p: Partial<ReturnType<typeof emptyCounts>>) => ({
   ...emptyCounts(),

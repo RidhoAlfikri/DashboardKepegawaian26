@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import * as XLSX from 'xlsx';
+import XLSX from 'xlsx';
 import { classRates, attendancePenalty } from '../src/core/calc';
 import { buildRincianRows, countsFromAttendance } from '../src/core/report';
 import { defaultSettings } from '../src/core/settings';
-import { buildAttendanceImport, readAttendanceFile } from '../src/main/excelImport';
+import { buildAttendanceImport, readAttendanceFile } from '../server/excel/import';
 import type { AttendanceDay, Employee, PeriodEmployee } from '../src/core/types';
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(import.meta.dirname, '..');
 const WORKBOOK = path.join(ROOT, 'Daftar Rincian Tukin Bulan Oktober 2026.xlsx');
 const ATTENDANCE = path.join(ROOT, 'Rekap Presensi.xlsx');
 

@@ -3,8 +3,8 @@ import ExcelJS from 'exceljs';
 import {
   buildRincianWorkbook,
   buildPotonganWorkbook,
-} from '../src/main/exportExcel';
-import type { PotonganRow, RincianRow } from '../src/core/report';
+} from '../../server/excel/export';
+import type { PotonganRow, RincianRow } from '../../src/core/report';
 
 const meta = { namaUnit: 'PUSAT DATA', bulan: 10, tahun: 2026 };
 

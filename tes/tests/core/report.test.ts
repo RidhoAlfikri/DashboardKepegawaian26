@@ -4,9 +4,9 @@ import {
   buildPotonganRows,
   buildRecapRows,
   countsFromAttendance,
-} from '../src/core/report';
-import { defaultSettings } from '../src/core/settings';
-import type { AttendanceDay, PeriodEmployee } from '../src/core/types';
+} from '../../src/core/report';
+import { defaultSettings } from '../../src/core/settings';
+import type { AttendanceDay, PeriodEmployee } from '../../src/core/types';
 
 const employee = (over: Partial<PeriodEmployee> = {}): PeriodEmployee => ({
   id: 1,
